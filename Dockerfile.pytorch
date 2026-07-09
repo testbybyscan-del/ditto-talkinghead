@@ -1,0 +1,49 @@
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y \
+    python3.10 python3.10-venv python3-pip \
+    git git-lfs ffmpeg \
+    libgl1-mesa-glx libgl1-mesa-dri \
+    libgles2-mesa libegl1-mesa libopengl0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY . .
+
+RUN git lfs install && \
+    git clone https://huggingface.co/digital-avatar/ditto-talkinghead /app/checkpoints
+
+RUN python3.10 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+RUN pip install --upgrade pip setuptools wheel
+
+RUN pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+RUN pip install \
+    numpy==1.26.4 \
+    onnxruntime-gpu \
+    mediapipe \
+    einops \
+    librosa \
+    tqdm \
+    filetype \
+    imageio \
+    opencv_python_headless \
+    scikit-image \
+    cython \
+    cuda-python \
+    imageio-ffmpeg \
+    colored \
+    polygraphy
+
+CMD ["python", "inference.py", \
+     "--data_root", "/app/checkpoints/ditto_pytorch", \
+     "--cfg_pkl", "/app/checkpoints/ditto_cfg/v0.4_hubert_cfg_pytorch.pkl", \
+     "--audio_path", "/app/example/audio.wav", \
+     "--source_path", "/app/example/image.png", \
+     "--output_path", "/output/result.mp4"]
