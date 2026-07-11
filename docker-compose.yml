@@ -1,0 +1,16 @@
+services:
+  ditto-api:
+    image: ditto-pytorch:latest
+    container_name: ditto-api
+    restart: unless-stopped
+    ports:
+      - "55001:8000"
+    volumes:
+      - /home/bybyscan/dev/docker-containers/ditto/ditto-talkinghead/checkpoints:/app/checkpoints
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

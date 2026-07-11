@@ -1,0 +1,13 @@
+# Исключаем модели (они будут смонтированы)
+checkpoints/
+# Исключаем выходные папки
+output/
+tmp/
+# Служебные файлы
+.git/
+.gitignore
+*.pyc
+__pycache__/
+.vscode/
+.idea/
+.DS_Store
