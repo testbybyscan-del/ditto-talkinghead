@@ -47,7 +47,8 @@
 ├── .dockerignore              # Исключения для Docker‑контекста
 ├── .gitignore
 ├── LICENSE                    # Apache‑2.0
-└── README.md                  # Этот файл
+├── README_origin.md
+└── readme.md                  # Этот файл
 ```
 
 ---
