@@ -1,4 +1,3 @@
-```markdown
 # Ditto Talking Head — REST API
 
 Сервис для синтеза видео с говорящей головой на основе модели [Ditto](https://github.com/antgroup/ditto-talkinghead).  
