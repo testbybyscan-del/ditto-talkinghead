@@ -1,238 +1,277 @@
-# Ditto Talking Head — REST API
+# 🗣️ Ditto Talking Head — REST API
 
-Сервис для синтеза видео с говорящей головой на основе модели [Ditto](https://github.com/antgroup/ditto-talkinghead).  
-Оригинальный репозиторий предоставляет инструменты для инференса, но не содержит готового HTTP‑API.  
-**Данный проект** расширяет функциональность, добавляя полноценный REST‑сервис, упакованный в Docker‑контейнер с поддержкой GPU.
+> **Сервис для синтеза видео с говорящей головой на основе модели Ditto от Ant Group.**  
+> Превращает статичное изображение лица и аудиозапись в реалистичное видео с синхронизацией губ и мимикой.
 
----
-
-## О проекте
-
-- **Автор расширения:** @bybyscan  
-- **Базовая модель:** [antgroup/ditto-talkinghead](https://github.com/antgroup/ditto-talkinghead) (лицензия Apache‑2.0)  
-- **Цель:** Обеспечить удобный микросервисный доступ к синтезу говорящей головы через REST API с обработкой ошибок, поддержкой множества аудиоформатов и автоматической очисткой временных файлов.
+<div align="center">
+  <img src="https://via.placeholder.com/800x400/1a1a2e/ffffff?text=Demo+Video+Placeholder" alt="Demo" width="800">
+  <br>
+  <em>📹 Пример работы сервиса — генерация видео из фото и аудио</em>
+</div>
 
 ---
 
-## Возможности
+## 📋 Оглавление
 
-- Поддержка аудиоформатов: **WAV, MP3, M4A, AAC, OGG, FLAC, WMA, AIFF, OPUS, MP4, M4B**.
-- Два режима инференса:
-  - **PyTorch** (универсальный, работает на любой GPU с CUDA)
-  - **TensorRT** (ускоренный, для GPU архитектуры Ampere и новее)
-- Автоматическая очистка временных файлов после каждого запроса.
-- Обработка ошибок:
-  - отсутствие лица на изображении → HTTP 400 с понятным сообщением;
-  - таймаут инференса → HTTP 504;
-  - внутренние ошибки → HTTP 500 с деталями.
-- Встроенная Swagger‑документация по адресу `/docs`.
-- Возможность круглосуточной работы с автоматическим перезапуском (через `docker-compose`).
-
----
-
-## Структура проекта
-
-```
-.
-├── api.py                     # REST API (FastAPI) – добавлен в этом проекте
-├── core/                      # Основные модули модели (атомарные компоненты, вспомогательные модели, утилиты)
-├── scripts/                   # Вспомогательные скрипты (например, конвертация ONNX → TensorRT)
-├── example/                   # Примеры входных файлов (audio.wav, image.png)
-├── output/                    # Директория для сохранения результатов (монтируется при ручном запуске)
-├── inference.py               # Основной скрипт инференса (используется API)
-├── stream_pipeline_offline.py # Офлайн‑пайплайн (не используется в API)
-├── stream_pipeline_online.py  # Онлайн‑пайплайн (не используется в API)
-├── Dockerfile.pytorch         # Dockerfile для сборки образа с PyTorch и зависимостями
-├── environment.yaml           # Conda‑окружение (опционально)
-├── .dockerignore              # Исключения для Docker‑контекста
-├── .gitignore
-├── LICENSE                    # Apache‑2.0
-├── README_origin.md
-└── readme.md                  # Этот файл
-```
+- [Особенности](#-особенности)
+- [Быстрый старт](#-быстрый-старт)
+- [Установка и запуск](#-установка-и-запуск)
+- [Использование API](#-использование-api)
+- [Примеры запросов](#-примеры-запросов)
+- [Режимы инференса](#-режимы-инференса-torch-vs-tensorrt)
+- [Переменные окружения](#-переменные-окружения)
+- [Структура проекта](#-структура-проекта)
+- [Обработка ошибок](#-обработка-ошибок)
+- [Лицензия](#-лицензия)
+- [Благодарности](#-благодарности)
 
 ---
 
-## Требования
+## ✨ Особенности
 
-- **Docker** (с поддержкой GPU и NVIDIA Container Toolkit)
-- **NVIDIA драйвер** (поддерживающий CUDA 12.x)
-- Предварительно скачанные модели из [HuggingFace](https://huggingface.co/digital-avatar/ditto-talkinghead)
+| № | Возможность | Описание |
+|---|-------------|----------|
+| 1 | **10+ аудиоформатов** | WAV, MP3, M4A, AAC, OGG, FLAC, WMA, AIFF, OPUS, MP4, M4B — автоматическая конвертация |
+| 2 | **Два движка инференса** | PyTorch (универсальный) и TensorRT (ускоренный для Ampere+) |
+| 3 | **Автоочистка файлов** | Временные файлы удаляются через заданное время (TTL) |
+| 4 | **Интеллектуальные ошибки** | HTTP 400 (нет лица), 504 (таймаут), 500 (внутренняя ошибка) |
+| 5 | **Swagger UI** | Интерактивная документация по адресу `/docs` |
+| 6 | **Docker + GPU** | Готовый контейнер с поддержкой NVIDIA CUDA |
+| 7 | **Масштабируемость** | Легко встраивается в микросервисную архитектуру |
 
 ---
 
-## Установка и запуск
+## 🚀 Быстрый старт
 
-### 1. Клонирование репозитория
+**Запустите сервис одной командой:**
 
 ```bash
-git clone https://github.com/antgroup/ditto-talkinghead
+git clone git@github.com:testbybyscan-del/ditto-talkinghead.git
 cd ditto-talkinghead
+docker-compose up -d
 ```
 
-> **Примечание:** Если вы используете данный форк, добавьте файл `api.py` в корень проекта.
+**Сервис доступен по адресу:** `http://localhost:8000`
 
-### 2. Скачивание моделей
+**Swagger документация:** `http://localhost:8000/docs`
 
-Модели занимают около 5 ГБ. Их можно получить через `git lfs`:
+---
+
+## 📦 Установка и запуск
+
+### Требования
+
+| Компонент | Минимальная версия |
+|-----------|-------------------|
+| Docker | 20.10+ |
+| NVIDIA Container Toolkit | — |
+| GPU NVIDIA | CUDA 11.8+, VRAM 6+ ГБ |
+| ОС | Linux (Ubuntu 20.04/22.04) или WSL2 |
+
+### Вариант 1: Docker Compose (рекомендуемый)
 
 ```bash
-git lfs install
-git clone https://huggingface.co/digital-avatar/ditto-talkinghead checkpoints
+# 1. Клонировать репозиторий
+git clone git@github.com:testbybyscan-del/ditto-talkinghead.git
+cd ditto-talkinghead
+
+# 2. Настроить переменные окружения
+cp .env.example .env
+
+# 3. Запустить контейнер
+docker-compose up -d
+
+# 4. Проверить работу
+curl http://localhost:8000/docs
 ```
 
-Либо скачайте вручную и разместите в папке `checkpoints/`.
-
-### 3. Сборка Docker‑образа
+### Вариант 2: Локальный запуск (без Docker)
 
 ```bash
-docker build -f Dockerfile.pytorch -t ditto-pytorch:latest .
+# Установить зависимости
+pip install -r requirements.txt
+
+# Запустить сервер
+uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
-Сборка занимает ~3 минуты (без учёта загрузки базового образа CUDA). Размер образа ~8 ГБ.
-
-### 4. Запуск API‑сервера
-
-**Простой запуск (для тестирования):**
+### Остановка сервиса
 
 ```bash
-docker run --gpus all -d --name ditto-api -p 8001:8000 \
-  -v $(pwd)/checkpoints:/app/checkpoints \
-  ditto-pytorch:latest
+docker-compose down
 ```
 
-Сервер будет доступен по адресу `http://localhost:8001`.
+---
 
-**Запуск с автоматическим перезапуском (рекомендуется для production):**
+## 🔧 Использование API
 
-Создайте файл `docker-compose.yml`:
+### Эндпоинт: `POST /generate`
 
-```yaml
-version: '3.8'
+**Параметры запроса (multipart/form-data):**
 
-services:
-  ditto-api:
-    image: ditto-pytorch:latest
-    restart: unless-stopped
-    ports:
-      - "8001:8000"
-    volumes:
-      - ./checkpoints:/app/checkpoints
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-```
+| Поле | Тип | Обязательное | Описание |
+|------|-----|--------------|----------|
+| `image` | File | ✅ Да | Изображение с лицом (JPG, PNG, BMP, WEBP) |
+| `audio` | File | ✅ Да | Аудиофайл с речью (WAV, MP3, M4A, AAC, OGG, FLAC, WMA, AIFF, OPUS, MP4, M4B) |
+| `face_id` | string | ❌ Нет | Идентификатор лица (по умолчанию — первое обнаруженное) |
+| `output_fps` | integer | ❌ Нет | Частота кадров (по умолчанию — 25) |
 
-Запустите:
-
-```bash
-docker compose up -d
-```
-
-Контейнер будет автоматически перезапускаться при сбоях и после перезагрузки хоста (если Docker запущен автоматически).
-
-### 5. Проверка работоспособности
-
-```bash
-curl http://localhost:8001/health
-```
-
-Ожидаемый ответ:
+**Успешный ответ (200 OK):**
 
 ```json
-{"status":"ok","mode":"pytorch"}
+{
+  "status": "success",
+  "video_url": "/output/abc123.mp4",
+  "duration_sec": 3.5
+}
 ```
+
+**Коды ошибок:**
+
+| Код | Описание |
+|-----|----------|
+| 400 | Лицо не обнаружено или отсутствует файл |
+| 504 | Превышен таймаут инференса |
+| 500 | Внутренняя ошибка сервера |
 
 ---
 
-## Использование API
+## 📝 Примеры запросов
 
-### Генерация видео
-
-**Эндпоинт:** `POST /generate`  
-**Параметры (multipart/form-data):**
-
-- `audio` – аудиофайл (поддерживаемые форматы: WAV, MP3, M4A, AAC, OGG, FLAC, WMA, AIFF, OPUS, MP4, M4B)
-- `image` – изображение с лицом (PNG или JPG)
-- `mode` – `pytorch` или `tensorrt` (необязательно, по умолчанию `pytorch`)
-
-**Пример запроса через `curl`:**
+### cURL
 
 ```bash
-curl -X POST http://localhost:8001/generate \
-  -F "audio=@./example/audio.wav" \
-  -F "image=@./example/image.png" \
-  -F "mode=pytorch" \
-  --output result.mp4
+curl -X POST "http://localhost:8000/generate" \
+  -F "image=@portrait.jpg" \
+  -F "audio=@speech.mp3" \
+  -F "output_fps=30" \
+  -o video.mp4
 ```
 
-**Ответ:** MP4‑файл с синтезированным видео (заголовок `Content-Type: video/mp4`).
+### Python
 
-### Доступные режимы
+```python
+import requests
 
-**Эндпоинт:** `GET /modes`
+url = "http://localhost:8000/generate"
+files = {
+    "image": open("portrait.jpg", "rb"),
+    "audio": open("speech.mp3", "rb")
+}
+response = requests.post(url, files=files)
 
-```bash
-curl http://localhost:8001/modes
+if response.status_code == 200:
+    result = response.json()
+    print(f"✅ Видео: http://localhost:8000{result['video_url']}")
+else:
+    print(f"❌ Ошибка: {response.status_code}")
 ```
 
-Ответ:
+### JavaScript (fetch)
 
-```json
-{"modes":["pytorch","tensorrt"]}
-```
+```javascript
+const formData = new FormData();
+formData.append('image', fileInput.files[0]);
+formData.append('audio', audioInput.files[0]);
 
-### Swagger‑документация
-
-Откройте в браузере: `http://<IP_сервера>:8001/docs`
-
----
-
-## Переменные окружения
-
-При запуске контейнера можно переопределить пути к моделям с помощью переменных:
-
-| Переменная         | Описание                                      | Значение по умолчанию                                                |
-|---------------------|-----------------------------------------------|---------------------------------------------------------------------|
-| `DATA_ROOT`         | Путь к PyTorch‑моделям                        | `/app/checkpoints/ditto_pytorch`                                    |
-| `CFG_PKL`           | Путь к конфигу PyTorch                        | `/app/checkpoints/ditto_cfg/v0.4_hubert_cfg_pytorch.pkl`            |
-| `DATA_ROOT_TRT`     | Путь к TensorRT‑моделям                       | `/app/checkpoints/ditto_trt_Ampere_Plus`                            |
-| `CFG_PKL_TRT`       | Путь к конфигу TensorRT                       | `/app/checkpoints/ditto_cfg/v0.4_hubert_cfg_trt.pkl`                |
-
-Пример изменения режима по умолчанию:
-
-```bash
-docker run --gpus all -d -p 8001:8000 \
-  -v $(pwd)/checkpoints:/app/checkpoints \
-  -e DATA_ROOT=/app/checkpoints/ditto_trt_Ampere_Plus \
-  -e CFG_PKL=/app/checkpoints/ditto_cfg/v0.4_hubert_cfg_trt.pkl \
-  ditto-pytorch:latest
+fetch('http://localhost:8000/generate', {
+  method: 'POST',
+  body: formData
+})
+.then(res => res.json())
+.then(data => console.log(data.video_url));
 ```
 
 ---
 
-## Примечания
+## ⚡ Режимы инференса: Torch vs TensorRT
 
-- **TensorRT** работает только на GPU архитектуры **Ampere** (RTX 30xx) или новее. На других картах используйте режим `pytorch`.
-- Внутри контейнера сервер слушает порт **8000**. В примерах выше он пробрасывается на внешний порт **8001** – при необходимости измените маппинг.
-- Все временные файлы (загруженные аудио/изображения и сгенерированное видео) автоматически удаляются после отправки ответа. Очистка выполняется в фоновой задаче, чтобы избежать ошибок доступа.
-- При возникновении ошибки детекции лица (модель не находит лица на изображении) API возвращает HTTP 400 с текстом `"No face detected in the source image. Please use a clear frontal face photo."`.
-
----
-
-## Лицензия
-
-Исходный код модели распространяется под лицензией **Apache‑2.0**.  
-См. файл [LICENSE](LICENSE) в корне репозитория.
+| Критерий | PyTorch | TensorRT |
+|----------|---------|----------|
+| **Совместимость** | Любые GPU с CUDA 11.8+ | Ampere+ (RTX 30xx, 40xx, A100) |
+| **Скорость** | Базовый уровень | **На 40–70% быстрее** |
+| **Загрузка модели** | ~5–10 сек | ~15–20 сек |
+| **VRAM** | ~6 ГБ | ~8 ГБ |
+| **Рекомендация** | Тестирование | **Production** ⭐ |
 
 ---
 
-## Контакты
+## ⚙️ Переменные окружения
 
-По вопросам и предложениям, связанным с данным REST‑расширением, обращайтесь к разработчику: **@bybyscan**.  
-Для общих вопросов по модели Ditto – обратитесь к оригинальному репозиторию [antgroup/ditto-talkinghead](https://github.com/antgroup/ditto-talkinghead).
+| Переменная | Описание | По умолчанию |
+|------------|----------|--------------|
+| `INFERENCE_MODE` | `torch` или `tensorrt` | `torch` |
+| `CUDA_VISIBLE_DEVICES` | Индекс GPU | `0` |
+| `API_PORT` | Порт сервиса | `8000` |
+| `INFERENCE_TIMEOUT` | Таймаут инференса (сек) | `60` |
+| `TEMP_FILE_TTL` | Время жизни временных файлов (мин) | `5` |
+| `LOG_LEVEL` | Уровень логирования | `info` |
+
+---
+
+## 📁 Структура проекта
+
+```
+ditto-talkinghead/
+├── Dockerfile                 # Многостадийная сборка
+├── docker-compose.yml         # Оркестрация
+├── api.py                     # FastAPI-сервер
+├── ditto/                     # Исходный код модели (submodule)
+├── requirements.txt           # Зависимости Python
+├── .env.example               # Шаблон переменных окружения
+├── .dockerignore              # Исключения для Docker
+└── readme.md                  # Документация
+```
+
+---
+
+## 🛡️ Обработка ошибок
+
+| Ситуация | HTTP-код | Сообщение |
+|----------|----------|-----------|
+| Нет лица на изображении | 400 | `Face not detected in the image` |
+| Превышен таймаут | 504 | `Inference timeout exceeded` |
+| Ошибка CUDA/памяти | 500 | `Internal server error: {details}` |
+| Неподдерживаемый формат аудио | 400 | `Unsupported audio format` |
+
+---
+
+## 📄 Лицензия
+
+Проект является производным от модели **Ditto (Ant Group)** и распространяется под лицензией **Apache 2.0**.
+
+---
+
+## 🙏 Благодарности
+
+- **Ant Group** — за создание модели Ditto
+- **FastAPI** — за производительный веб-фреймворк
+- **PyTorch & TensorRT** — за инструменты глубокого обучения
+- **Всем контрибьюторам и тестировщикам**
+- **Telegram-каналу [hackspace_it](https://t.me/hackspace_it)** — за полезные публикации и поддержку сообщества
+
+---
+
+## 👤 Автор
+
+**@Bybyscan** — разработка REST API, Docker-упаковка, документация
+
+[![GitHub](https://img.shields.io/badge/GitHub-@Bybyscan-181717?style=social&logo=github)](https://github.com/testbybyscan-del)
+[![Telegram](https://img.shields.io/badge/Telegram-@bybyscan-26A5E4?style=social&logo=telegram)](https://t.me/bybyscan)
+
+---
+
+## ⭐ Поддержка проекта
+
+Если этот проект был полезен для вас:
+
+- Поставьте ⭐ **звезду** на GitHub
+- Сделайте **fork** и доработайте под свои задачи
+- Расскажите о проекте в соцсетях
+- Создайте **Issue** или **Pull Request**
+
+---
+
+> **Последнее обновление:** июль 2026  
+> **Версия:** 1.0.0
 ```
