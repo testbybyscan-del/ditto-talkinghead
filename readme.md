@@ -4,7 +4,7 @@
 > Превращает статичное изображение лица и аудиозапись в реалистичное видео с синхронизацией губ и мимикой.
 
 <div align="center">
-  <img src="https://via.placeholder.com/800x400/1a1a2e/ffffff?text=Demo+Video+Placeholder" alt="Demo" width="800">
+  <img src="https://github.com/testbybyscan-del/ditto-talkinghead/pull/1/commits/007ba32ece8c9533f234ff37e6faa48601b3a602" alt="Demo" width="800">
   <br>
   <em>📹 Пример работы сервиса — генерация видео из фото и аудио</em>
 </div>
