@@ -4,7 +4,9 @@
 > Превращает статичное изображение лица и аудиозапись в реалистичное видео с синхронизацией губ и мимикой.
 
 <div align="center">
-  <img src="https://github.com/testbybyscan-del/ditto-talkinghead/pull/1/commits/007ba32ece8c9533f234ff37e6faa48601b3a602" alt="Demo" width="800">
+  <a href="https://raw.githubusercontent.com/testbybyscan-del/ditto-talkinghead/main/debross.mp4" download>
+    📥 Скачать пример видео (debross.mp4)
+  </a>
   <br>
   <em>📹 Пример работы сервиса — генерация видео из фото и аудио</em>
 </div>
